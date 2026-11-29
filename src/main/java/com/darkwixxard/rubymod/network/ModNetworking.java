@@ -23,6 +23,7 @@ public final class ModNetworking {
         CHANNEL.play()
                 .serverbound()
                 .addMain(MistStepPacket.class, MistStepPacket.STREAM_CODEC, MistStepPacket::handle)
+                .addMain(RequestLevelUpPacket.class, RequestLevelUpPacket.STREAM_CODEC, RequestLevelUpPacket::handle)
                 .clientbound()
                 .addMain(SyncStatsPacket.class, SyncStatsPacket.STREAM_CODEC, SyncStatsPacket::handle);
     }
