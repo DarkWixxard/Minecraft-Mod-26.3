@@ -19,6 +19,23 @@ Eine Forge-Mod für **Minecraft 26.3** (Forge `26.3-66.1.0`), die Rubine ins Spi
 |---|---|---|
 | Nebelschritt (Mist Step) | `V` (in *Optionen → Steuerung* änderbar) | Der Spieler löst sich in Nebel auf und schnellt bis zu 8 Blöcke in Blickrichtung nach vorn. Hinterlässt eine Nebelspur mit geisterhaften Nachbildern. Kleine Stufen (1 Block) werden mitgenommen, an Wänden stoppt der Dash. Abklingzeit 1,5 Sekunden. |
 
+### Level & Skills
+
+Spieler sammeln XP durch das Töten von Mobs (mehr XP für Mobs mit mehr Leben) und steigen im Level auf. Pro Level gibt es
+1 Skillpunkt. Beim Tod gehen der aktuelle Level-Fortschritt und 25 % der erarbeiteten Level verloren.
+
+| Skill | Wirkung pro Punkt |
+|---|---|
+| `strength` | +0,5 Nahkampfschaden |
+| `dexterity` | +2 % Lauftempo |
+| `endurance` | +1 Herz max. Leben |
+| `luck` | +0,5 Glück |
+| `mining` | +15 % Abbau-Tempo |
+| `magic` | alle 4 Punkte +1 Stufe auf positive Effekte (max. +3) |
+| `intelligence`, `speed` | noch ohne Wirkung |
+
+Befehle: `/skills` (Übersicht), `/skills spend <skill>`, sowie für OPs `/skills reset` und `/skills addxp <menge>`.
+
 Alles erscheint im eigenen Kreativ-Tab **„Rubin-Mod“** und zusätzlich in den passenden Vanilla-Tabs.
 
 ### Rezepte
