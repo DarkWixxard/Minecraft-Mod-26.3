@@ -34,6 +34,9 @@ Spieler sammeln XP durch das Töten von Mobs (mehr XP für Mobs mit mehr Leben) 
 | `magic` | alle 4 Punkte +1 Stufe auf positive Effekte (max. +3) |
 | `intelligence`, `speed` | noch ohne Wirkung |
 
+Mit **`K`** (in *Optionen → Steuerung* änderbar) öffnet sich das Charakter-Fenster: Level, XP-Balken, Skills mit
+aktuellem Bonus und „+“-Buttons zum Verteilen der Skillpunkte. Der Demo-Button „+30 XP“ funktioniert nur im Kreativmodus.
+
 Befehle: `/skills` (Übersicht), `/skills spend <skill>`, sowie für OPs `/skills reset` und `/skills addxp <menge>`.
 
 Alles erscheint im eigenen Kreativ-Tab **„Rubin-Mod“** und zusätzlich in den passenden Vanilla-Tabs.

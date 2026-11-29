@@ -20,6 +20,15 @@ public final class ModKeyBindings {
             CATEGORY,
             0);
 
+    /** Default key: K - opens the character / skills screen. */
+    public static final KeyMapping OPEN_STATS = new KeyMapping(
+            "key.rubymod.open_stats",
+            KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYBOARD,
+            InputConstants.KEY_K,
+            CATEGORY,
+            0);
+
     private ModKeyBindings() {
     }
 }

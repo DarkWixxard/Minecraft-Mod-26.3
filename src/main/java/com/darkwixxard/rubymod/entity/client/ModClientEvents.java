@@ -3,6 +3,7 @@ package com.darkwixxard.rubymod.entity.client;
 import com.darkwixxard.rubymod.RubyMod;
 import com.darkwixxard.rubymod.entity.ModEntities;
 import com.darkwixxard.rubymod.entity.custom.UlyssanDragonPart;
+import com.darkwixxard.rubymod.gui.StatsScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraftforge.api.distmarker.Dist;
@@ -42,6 +43,7 @@ public final class ModClientEvents {
     @SubscribeEvent
     public static void registerKeys(RegisterKeyMappingsEvent event) {
         event.register(ModKeyBindings.MIST_STEP);
+        event.register(ModKeyBindings.OPEN_STATS);
     }
 
     // Every client tick: was the Mist Step key pressed? -> ask the server to perform it
@@ -51,6 +53,11 @@ public final class ModClientEvents {
         while (ModKeyBindings.MIST_STEP.consumeClick()) {
             if (mc.player != null && mc.gui.screen() == null) {
                 ModNetworking.sendToServer(MistStepPacket.INSTANCE);
+            }
+        }
+        while (ModKeyBindings.OPEN_STATS.consumeClick()) {
+            if (mc.player != null && mc.gui.screen() == null) {
+                mc.gui.setScreen(new StatsScreen());
             }
         }
     }
