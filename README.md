@@ -35,7 +35,7 @@ Spieler sammeln XP durch das Töten von Mobs (mehr XP für Mobs mit mehr Leben) 
 | `intelligence`, `speed` | noch ohne Wirkung |
 
 Mit **`K`** (in *Optionen → Steuerung* änderbar) öffnet sich das Charakter-Fenster: Level, XP-Balken, Skills mit
-aktuellem Bonus und „+“-Buttons zum Verteilen der Skillpunkte. Der Demo-Button „+30 XP“ funktioniert nur im Kreativmodus.
+aktuellem Bonus und „+“-Buttons zum Verteilen der Skillpunkte. Der Demo-Button „+30 XP“ funktioniert nur im Kreativmodus oder als OP (z. B. Einzelspieler mit Cheats).
 
 Befehle: `/skills` (Übersicht), `/skills spend <skill>`, sowie für OPs `/skills reset` und `/skills addxp <menge>`.
 
