@@ -90,7 +90,8 @@ public class StatsScreen extends Screen {
     }
 
     private boolean canUseDemo() {
-        return this.minecraft != null && this.minecraft.player != null && this.minecraft.player.isCreative();
+        return this.minecraft != null && this.minecraft.player != null
+                && EventHandlers.canUseDemoXp(this.minecraft.player);
     }
 
     private boolean isOver(double mouseX, double mouseY, int x, int y, int w, int h) {
@@ -150,7 +151,7 @@ public class StatsScreen extends Screen {
             sprite(graphics, PLUS_X, y + 1, 256 + state * 14, 16, PLUS_SIZE, PLUS_SIZE);
         }
 
-        // --- Demo-Button (funktioniert nur im Kreativmodus) ---
+        // --- Demo-Button (nur im Kreativmodus oder als OP) ---
         boolean demo = canUseDemo();
         int demoState = !demo ? 2 : (isOver(mouseX, mouseY, DEMO_X, DEMO_Y, DEMO_W, DEMO_H) ? 1 : 0);
         sprite(graphics, DEMO_X, DEMO_Y, 256, 50 + demoState * 18, DEMO_W, DEMO_H);

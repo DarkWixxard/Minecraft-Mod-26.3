@@ -12,6 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -116,6 +117,22 @@ public final class EventHandlers {
         }
 
         syncTo(player);
+    }
+
+    /**
+     * Beim Dimensionswechsel (Nether/End) erstellt der Client einen neuen Spieler mit leeren Stats.
+     * Daher die Werte erneut senden, sonst zeigt die GUI Level 1 / 0 Skillpunkte.
+     */
+    @SubscribeEvent
+    public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            syncTo(player);
+        }
+    }
+
+    /** Darf der Spieler den Demo-XP-Button benutzen? Kreativmodus oder OP (Einzelspieler mit Cheats). */
+    public static boolean canUseDemoXp(Player player) {
+        return player.isCreative() || player.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER);
     }
 
     /** Spieler, die einen Mob töten, bekommen XP (abhängig vom max. Leben des Mobs). */

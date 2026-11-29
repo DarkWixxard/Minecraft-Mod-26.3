@@ -10,7 +10,7 @@ import net.minecraftforge.event.network.CustomPayloadEvent;
 
 /**
  * Sent from the client (StatsScreen) to the server: spend one skill point on {@code action},
- * or - for {@link #GIVE_XP_DEMO} - get some demo XP (only in creative mode).
+ * or - for {@link #GIVE_XP_DEMO} - get some demo XP (only in creative mode or as OP).
  * The server checks everything itself, the client only asks.
  */
 public record RequestLevelUpPacket(String action) {
@@ -30,7 +30,7 @@ public record RequestLevelUpPacket(String action) {
         }
 
         if (GIVE_XP_DEMO.equals(packet.action)) {
-            if (player.isCreative()) { // otherwise everybody could cheat XP
+            if (EventHandlers.canUseDemoXp(player)) { // otherwise everybody could cheat XP
                 EventHandlers.awardXp(player, DEMO_XP);
             }
             return;
