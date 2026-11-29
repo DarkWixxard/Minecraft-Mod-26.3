@@ -1,34 +1,34 @@
 package com.darkwixxard.rubymod.capability;
 
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.CapabilityManager;
+import net.minecraftforge.common.capabilities.CapabilityToken;
 import net.minecraftforge.common.capabilities.ICapabilitySerializable;
 import net.minecraftforge.common.util.LazyOptional;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class PlayerStatsProvider implements ICapabilitySerializable<CompoundTag> {
-    @CapabilityInject(IPlayerStats.class)
-    public static Capability<IPlayerStats> PLAYER_STATS = null;
+    public static final Capability<IPlayerStats> PLAYER_STATS = CapabilityManager.get(new CapabilityToken<>() {});
 
     private final PlayerStats instance = new PlayerStats();
     private final LazyOptional<IPlayerStats> optional = LazyOptional.of(() -> instance);
 
-    public PlayerStatsProvider() {}
-
     @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> cap, Direction side) {
-        if (cap == PLAYER_STATS) {
-            return optional.cast();
-        }
-        return LazyOptional.empty();
+    public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
+        return PLAYER_STATS.orEmpty(cap, optional);
     }
 
     @Override
-    public CompoundTag serializedNBT() {
+    public CompoundTag serializeNBT(HolderLookup.Provider registryAccess) {
         return instance.serializeNBT();
     }
+
     @Override
-    public void deserializeNBT(CompoundTag nbt) {
-        instance,deserializeNBT(nbt);
+    public void deserializeNBT(HolderLookup.Provider registryAccess, CompoundTag nbt) {
+        instance.deserializeNBT(nbt);
     }
 }

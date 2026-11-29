@@ -1,7 +1,6 @@
 package com.darkwixxard.rubymod.capability;
 
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -22,7 +21,7 @@ public class PlayerStats implements IPlayerStats {
     private static final int EXP_QUADRATIC = 2;
 
     // Anteil des erarbeiteten Fortschritts (Level/Skillpunkte), der beim Tod verloren geht.
-    // 0.10 = 10 %. Dadurch verlieren höhere Level proportional mehr. Leicht anpassbar.
+    // 0.25 = 25 %. Dadurch verlieren höhere Level proportional mehr. Leicht anpassbar.
     private static final double DEATH_PENALTY_PERCENT = 0.25;
 
     public PlayerStats() {
@@ -99,6 +98,8 @@ public class PlayerStats implements IPlayerStats {
             refunded += skills.getOrDefault(s, 0);
             skills.put(s, 0);
         }
+        skillPoints += refunded;
+        return refunded;
     }
     @Override
     public void applyDeathPenalty() {
@@ -147,18 +148,21 @@ public class PlayerStats implements IPlayerStats {
     }
 
     @Override
-    public void deserializeNBT(Tag nbt) {
-        if (!(nbt instanceof CompoundTag compound)) return;
+    public void deserializeNBT(CompoundTag nbt) {
+        level = Math.max(1, nbt.getIntOr("level", 1));
+        exp = Math.max(0, nbt.getIntOr("exp", 0));
+        skillPoints = Math.max(0, nbt.getIntOr("skillPoints", 0));
 
-        level = nbt.getInt("level");
-        exp = nbt.getInt("exp");
-        skillPoints = nbt.getInt("skillPoints");
-
+        // erst alle bekannten Skills auf 0 setzen, dann gespeicherte Werte übernehmen
         skills.clear();
-
-        CompoundTag skillsTag = nbt.getCompound("skills");
+        for (String s : Skills.ALL) {
+            skills.put(s, 0);
+        }
+        CompoundTag skillsTag = nbt.getCompoundOrEmpty("skills");
         for (String key : skillsTag.keySet()) {
-            skills.put(key, skillsTag.getInt(key));
+            if (Skills.isValid(key)) {
+                skills.put(key, Math.max(0, skillsTag.getIntOr(key, 0)));
+            }
         }
     }
 }
