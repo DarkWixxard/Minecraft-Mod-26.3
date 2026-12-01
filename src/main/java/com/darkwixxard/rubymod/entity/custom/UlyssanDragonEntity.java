@@ -50,6 +50,26 @@ public class UlyssanDragonEntity extends Monster implements GeoEntity {         
     private static final RawAnimation CLAW = RawAnimation.begin().thenPlay("animation.ulyssan_dragon.attack_claw_left");
     private static final RawAnimation TAIL = RawAnimation.begin().thenPlay("animation.ulyssan_dragon.attack_tail_sweep");
     private static final RawAnimation HURT = RawAnimation.begin().thenPlay("animation.ulyssan_dragon.hurt_light");
+    private static final RawAnimation HURT_HEAVY = RawAnimation.begin().thenPlay("animation.ulyssan_dragon.hurt_heavy");
+    private static final RawAnimation DEATH_AIR = RawAnimation.begin().thenPlayAndHold("animation.ulyssan_dragon.death_air");
+    private static final RawAnimation ENRAGE = RawAnimation.begin().thenPlay("animation.ulyssan_dragon.enrage_roar");
+
+    // More ground attacks
+    private static final RawAnimation BITE_DOUBLE = RawAnimation.begin().thenPlay("animation.ulyssan_dragon.attack_bite_double");
+    private static final RawAnimation CLAW_RIGHT = RawAnimation.begin().thenPlay("animation.ulyssan_dragon.attack_claw_right");
+    private static final RawAnimation CLAW_SLAM = RawAnimation.begin().thenPlay("animation.ulyssan_dragon.attack_claw_slam");
+    private static final RawAnimation TAIL_SLAM = RawAnimation.begin().thenPlay("animation.ulyssan_dragon.attack_tail_slam");
+    private static final RawAnimation STOMP = RawAnimation.begin().thenPlay("animation.ulyssan_dragon.attack_stomp");
+    private static final RawAnimation WING_BUFFET = RawAnimation.begin().thenPlay("animation.ulyssan_dragon.attack_wing_buffet");
+
+    // Air attacks
+    private static final RawAnimation AIR_DIVE_BITE = RawAnimation.begin().thenPlay("animation.ulyssan_dragon.attack_air_dive_bite");
+    private static final RawAnimation AIR_SLASH_LEFT = RawAnimation.begin().thenPlay("animation.ulyssan_dragon.attack_air_wing_slash_left");
+    private static final RawAnimation AIR_SLASH_RIGHT = RawAnimation.begin().thenPlay("animation.ulyssan_dragon.attack_air_wing_slash_right");
+
+    private static final String[] GROUND_ATTACKS = {
+            "bite", "bite_double", "claw", "claw_right", "claw_slam", "tail", "tail_slam", "stomp", "wing_buffet"};
+    private static final String[] AIR_ATTACKS = {"air_dive_bite", "air_slash_left", "air_slash_right"};
 
     // Flying
     private static final RawAnimation FLY_HOVER = RawAnimation.begin().thenLoop("animation.ulyssan_dragon.fly_hover");
@@ -57,6 +77,9 @@ public class UlyssanDragonEntity extends Monster implements GeoEntity {         
     private static final RawAnimation FLY_DIVE = RawAnimation.begin().thenLoop("animation.ulyssan_dragon.fly_dive");
     private static final RawAnimation TAKEOFF = RawAnimation.begin().thenPlay("animation.ulyssan_dragon.fly_takeoff");
     private static final RawAnimation LAND = RawAnimation.begin().thenPlay("animation.ulyssan_dragon.fly_land");
+    private static final RawAnimation FLY_GLIDE = RawAnimation.begin().thenLoop("animation.ulyssan_dragon.fly_glide");
+    private static final RawAnimation FLY_BANK_LEFT = RawAnimation.begin().thenLoop("animation.ulyssan_dragon.fly_bank_left");
+    private static final RawAnimation FLY_BANK_RIGHT = RawAnimation.begin().thenLoop("animation.ulyssan_dragon.fly_bank_right");
 
     // Is the dragon flying? "Synched" = the server sends the value to every player, so the animations know it
     private static final EntityDataAccessor<Boolean> FLYING =
@@ -68,6 +91,8 @@ public class UlyssanDragonEntity extends Monster implements GeoEntity {         
     private final FlyingMoveControl<UlyssanDragonEntity> flyingMoveControl;
     private final FlyingPathNavigation flyingNavigation;
     private int flightTicks;     // how long the dragon has been in the air
+    private boolean diedInAir;   // client side: remembers if the death started while flying
+    private boolean enraged;     // has already roared at half health
 
     public static final String BOSS_BAR_NAME = "bossbar.rubymod.ulyssan_dragon";
 
@@ -202,7 +227,12 @@ public class UlyssanDragonEntity extends Monster implements GeoEntity {         
         }
         boolean hurt = super.hurtServer(level, source, amount);
         if (hurt && !this.isDeadOrDying()) {
-            this.triggerAnim("action", "hurt");
+            if (!this.enraged && this.getHealth() < this.getMaxHealth() / 2) {
+                this.enraged = true;                              // roar once at half health
+                this.triggerAnim("action", "enrage");
+            } else {
+                this.triggerAnim("action", amount >= 20.0F ? "hurt_heavy" : "hurt");
+            }
         }
         return hurt;
     }
@@ -266,17 +296,33 @@ public class UlyssanDragonEntity extends Monster implements GeoEntity {         
         controllers.add(new AnimationController<UlyssanDragonEntity>("movement", 5, test -> {
             UlyssanDragonEntity dragon = test.animatable();
             if (dragon.isDeadOrDying()) {
-                return test.setAndContinue(DEATH);
+                return test.setAndContinue(dragon.diedInAir ? DEATH_AIR : DEATH);
             }
-            if (dragon.isAggressive()) {                       // has a target (set by MeleeAttackGoal)
-                return test.setAndContinue(test.isMoving() ? RUN : IDLE_AGGRO);
-            }
+            dragon.diedInAir = dragon.isFlying();
             if (dragon.isFlying()) {
                 double fallSpeed = dragon.yo - dragon.getY();         // how far it sank since the last tick
                 if (fallSpeed > 0.3) {
                     return test.setAndContinue(FLY_DIVE);
                 }
-                return test.setAndContinue(test.isMoving() ? FLY_CRUISE : FLY_HOVER);
+                if (!test.isMoving()) {
+                    return test.setAndContinue(FLY_HOVER);
+                }
+                // How fast the body turns (degrees per tick) -> lean into the curve
+                float turn = Mth.wrapDegrees(dragon.yBodyRot - dragon.yBodyRotO);
+                if (turn > 4.0F) {
+                    return test.setAndContinue(FLY_BANK_RIGHT);
+                }
+                if (turn < -4.0F) {
+                    return test.setAndContinue(FLY_BANK_LEFT);
+                }
+                // Sinking slowly while moving -> spread the wings and glide instead of flapping
+                if (fallSpeed > 0.05) {
+                    return test.setAndContinue(FLY_GLIDE);
+                }
+                return test.setAndContinue(FLY_CRUISE);
+            }
+            if (dragon.isAggressive()) {                       // has a target (set by MeleeAttackGoal)
+                return test.setAndContinue(test.isMoving() ? RUN : IDLE_AGGRO);
             }
             return test.setAndContinue(test.isMoving() ? WALK : IDLE);
         }));
@@ -286,23 +332,34 @@ public class UlyssanDragonEntity extends Monster implements GeoEntity {         
                 .triggerableAnim("bite", BITE)
                 .triggerableAnim("claw", CLAW)
                 .triggerableAnim("tail", TAIL)
+                .triggerableAnim("bite_double", BITE_DOUBLE)
+                .triggerableAnim("claw_right", CLAW_RIGHT)
+                .triggerableAnim("claw_slam", CLAW_SLAM)
+                .triggerableAnim("tail_slam", TAIL_SLAM)
+                .triggerableAnim("stomp", STOMP)
+                .triggerableAnim("wing_buffet", WING_BUFFET)
+                .triggerableAnim("air_dive_bite", AIR_DIVE_BITE)
+                .triggerableAnim("air_slash_left", AIR_SLASH_LEFT)
+                .triggerableAnim("air_slash_right", AIR_SLASH_RIGHT)
                 .triggerableAnim("hurt", HURT)
+                .triggerableAnim("hurt_heavy", HURT_HEAVY)
+                .triggerableAnim("enrage", ENRAGE)
                 .triggerableAnim("takeoff", TAKEOFF)
                 .triggerableAnim("land", LAND));
     }
 
     @Override
     public boolean doHurtTarget(ServerLevel level, Entity target) {
-        String[] attacks = {"bite", "claw", "tail"};
+        String[] attacks = this.isFlying() ? AIR_ATTACKS : GROUND_ATTACKS;
         this.triggerAnim("action", attacks[this.random.nextInt(attacks.length)]); // random attack
         return super.doHurtTarget(level, target);
     }
 
-    // Wait until the death animation (3.4 s = 68 ticks) has played before the dragon disappears
+    // Wait until the death animation (3.4 s = 68 ticks, in the air 3.6 s = 72 ticks) has played before the dragon disappears
     @Override
     protected void tickDeath() {
         this.deathTime++;
-        if (this.deathTime >= 68 && !this.level().isClientSide() && !this.isRemoved()) {
+        if (this.deathTime >= (this.isFlying() ? 72 : 68) && !this.level().isClientSide() && !this.isRemoved()) {
             this.level().broadcastEntityEvent(this, (byte) 60);   // smoke particles
             this.remove(RemovalReason.KILLED);
         }
@@ -363,12 +420,14 @@ public class UlyssanDragonEntity extends Monster implements GeoEntity {         
     protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         output.putBoolean("Flying", this.isFlying());
+        output.putBoolean("Enraged", this.enraged);
     }
 
     @Override
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         this.setFlying(input.getBooleanOr("Flying", false));
+        this.enraged = input.getBooleanOr("Enraged", false);
     }
 
     // A boss should never disappear just because the player is far away
