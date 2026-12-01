@@ -69,7 +69,7 @@ public final class ModItems {
     public static final RegistryObject<Item> NOXIUM_AXE = item("noxium_axe", p -> p.axe(ModMaterials.NOXIUM_TOOL, 5.0F, -3.0F));
     public static final RegistryObject<Item> NOXIUM_SHOVEL = item("noxium_shovel", p -> p.shovel(ModMaterials.NOXIUM_TOOL, 1.5F, -3.0F));
     public static final RegistryObject<Item> NOXIUM_HOE = item("noxium_hoe", p -> p.hoe(ModMaterials.NOXIUM_TOOL, -2.5F, 0.0F));
-    public static final RegistryObject<Item> NOXIUM_BOW = ITEMS.register("noxium_bow", () -> new NoxiumBowItem(new Item.Properties().setId(ITEMS.key("noxium_bow")).durability(500)));
+    public static final RegistryObject<Item> NOXIUM_BOW = ITEMS.register("noxium_bow", () -> new NoxiumBowItem(new Item.Properties().setId(ITEMS.key("noxium_bow")).durability(5000)));
     // Armor
     public static final RegistryObject<Item> RUBY_HELMET = armor("ruby_helmet", ArmorType.HELMET);
     public static final RegistryObject<Item> RUBY_CHESTPLATE = armor("ruby_chestplate", ArmorType.CHESTPLATE);

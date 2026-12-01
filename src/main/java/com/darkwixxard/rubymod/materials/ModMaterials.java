@@ -42,7 +42,7 @@ public final class ModMaterials {
     );
     public static final ToolMaterial NOXIUM_TOOL = new ToolMaterial(
             BlockTags.INCORRECT_FOR_NETHERITE_TOOL,
-            2000,
+            5000,
             10.5F,
             4.5F,
             20,
@@ -75,7 +75,7 @@ public final class ModMaterials {
             ResourceKey.create(EquipmentAssets.ROOT_ID, Identifier.fromNamespaceAndPath(RubyMod.MODID, "noxium"));
 
     public static final ArmorMaterial NOXIUM_ARMOR = new ArmorMaterial(
-            60, // durability multiplier (iron 15, diamond 33)
+            300, // durability multiplier (iron 15, diamond 33)
             Map.of(
                     ArmorType.HELMET, 5,
                     ArmorType.CHESTPLATE, 10,

@@ -17,8 +17,8 @@ import net.minecraft.world.level.Level;
 public class NoxiumBowItem extends BowItem {
     private static final double ARROW_DAMAGE = 10.0;      // normal arrows: 2.0 -> 5x damage
     private static final float SPEED_MULTIPLIER = 2.0F;   // arrows fly twice as fast
-    private static final float SIDE_ARROW_ANGLE = 10.0F;  // angle of the two extra arrows (degrees)
-    private static final int COOLDOWN_TICKS = 2;          // small delay between shots (20 ticks = 1 second)
+    private static final float SIDE_ARROW_ANGLE = 5.0F;  // angle of the two extra arrows (degrees)
+    private static final double COOLDOWN_TICKS = 0.1;          // small delay between shots (20 ticks = 1 second)
 
     public NoxiumBowItem(Properties properties) {
         super(properties);
@@ -38,7 +38,7 @@ public class NoxiumBowItem extends BowItem {
         super.shoot(level, shooter, hand, weapon, allProjectiles, velocity * SPEED_MULTIPLIER, inaccuracy, crit, target);
 
         if (shooter instanceof Player player) {
-            player.getCooldowns().addCooldown(weapon, COOLDOWN_TICKS);
+            player.getCooldowns().addCooldown(weapon, (int) COOLDOWN_TICKS);
         }
     }
 
