@@ -7,6 +7,7 @@ import com.darkwixxard.rubymod.capability.Skills;
 import com.darkwixxard.rubymod.network.ModNetworking;
 import com.darkwixxard.rubymod.network.RequestLevelUpPacket;
 import com.darkwixxard.rubymod.world.EventHandlers;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
@@ -161,7 +162,8 @@ public class StatsScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == 0) {
+        // Seit 26.3 (SDL3) ist die linke Maustaste 1, nicht mehr 0 -> Konstante verwenden
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
             IPlayerStats cap = stats();
             if (cap != null && cap.getSkillPoints() > 0) {
                 for (int i = 0; i < Skills.ALL.length; i++) {
