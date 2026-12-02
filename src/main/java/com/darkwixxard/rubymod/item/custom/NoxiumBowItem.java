@@ -19,9 +19,23 @@ public class NoxiumBowItem extends BowItem {
     private static final float SPEED_MULTIPLIER = 2.0F;   // arrows fly twice as fast
     private static final float SIDE_ARROW_ANGLE = 5.0F;  // angle of the two extra arrows (degrees)
     private static final double COOLDOWN_TICKS = 0.1;          // small delay between shots (20 ticks = 1 second)
+    // How long you have to pull until the bow is fully charged (20 ticks = 1 second, normal bow = 20).
+    // If you change this, also change "scale" in assets/rubymod/items/noxium_bow.json to 1 / DRAW_TICKS
+    // (6 -> 0.1667), otherwise the pulling pictures don't match.
+    private static final int DRAW_TICKS = 6;
 
     public NoxiumBowItem(Properties properties) {
         super(properties);
+    }
+
+    // Minecraft always calculates the bow power as if full charge takes 20 ticks.
+    // We pretend the bow was held longer: after DRAW_TICKS it counts as 20 ticks = full power.
+    @Override
+    public boolean releaseUsing(ItemStack stack, Level level, LivingEntity entity, int remainingTime) {
+        int useDuration = this.getUseDuration(stack, entity);
+        int timeHeld = useDuration - remainingTime;
+        int scaledTimeHeld = timeHeld * BowItem.MAX_DRAW_DURATION / DRAW_TICKS;
+        return super.releaseUsing(stack, level, entity, useDuration - scaledTimeHeld);
     }
 
     // Always shoots 3 arrows. The two extra ones cost no ammo and can't be picked up (like Multishot).
