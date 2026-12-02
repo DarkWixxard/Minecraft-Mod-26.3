@@ -40,6 +40,8 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.ThrownTrident;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -52,7 +54,9 @@ import net.minecraftforge.entity.PartEntity;
 import org.jspecify.annotations.Nullable;
 
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class UlyssanDragonEntity extends Monster implements GeoEntity {               // The Dragon is an enemy Mob
     private static RawAnimation play(String name) {
@@ -203,6 +207,11 @@ public class UlyssanDragonEntity extends Monster implements GeoEntity {         
     private boolean hadTarget;       // to roar when a fight starts
     private float castYaw;           // direction at the start of a breath attack
     private Vec3 beamTarget;         // where the vertical ice beam will hit
+
+    // Arrows stuck in the dragon. They "ride" the dragon, so Minecraft moves them along on server and client.
+    // Value = {forward, sideways, up, yaw relative to the body, pitch}
+    private static final int MAX_STUCK_ARROWS = 32;
+    private final Map<Entity, float[]> stuckArrows = new HashMap<>();
 
     public static final String BOSS_BAR_NAME = "bossbar.rubymod.ulyssan_dragon";
 
@@ -378,7 +387,15 @@ public class UlyssanDragonEntity extends Monster implements GeoEntity {         
         if (this.getPhase() == PHASE_STUNNED) {
             amount *= 1.5F;                                       // lying on the ground = weak spot
         }
+        // Arrows: ignore the short "invincible after a hit" time, otherwise they bounce off
+        boolean arrowHit = source.getDirectEntity() instanceof AbstractArrow a && !(a instanceof ThrownTrident);
+        if (arrowHit) {
+            this.damageCooldownTime = 0;
+        }
         boolean hurt = super.hurtServer(level, source, amount);
+        if (hurt && arrowHit) {
+            this.stickArrow(level, (AbstractArrow) source.getDirectEntity());
+        }
         if (!hurt || this.isDeadOrDying()) {
             return hurt;
         }
@@ -1011,6 +1028,113 @@ public class UlyssanDragonEntity extends Monster implements GeoEntity {         
         this.enraged = input.getBooleanOr("Enraged", false);
         this.entityData.set(SLEEP_VARIANT, input.getIntOr("SleepVariant", 0));
         this.setPhase(input.getBooleanOr("Sleeping", false) ? PHASE_SLEEP : PHASE_NONE);
+    }
+
+    // ---------- Stuck arrows ----------
+
+    // The real arrow gets removed by Minecraft after the hit, so we put a copy where it hit
+    private void stickArrow(ServerLevel level, AbstractArrow arrow) {
+        Vec3 start = arrow.position();
+        Vec3 motion = arrow.getDeltaMovement();
+        Vec3 dir = motion.lengthSqr() > 1.0E-6 ? motion.normalize() : Vec3.ZERO;
+        Vec3 end = start.add(dir.scale(6.0));
+
+        // Find the point where the arrow enters the body or one of the extra hitboxes
+        Vec3 hit = null;
+        double best = Double.MAX_VALUE;
+        AABB[] boxes = new AABB[this.parts.length + 1];
+        boxes[0] = this.getBoundingBox();
+        for (int i = 0; i < this.parts.length; i++) {
+            boxes[i + 1] = this.parts[i].getBoundingBox();
+        }
+        for (AABB box : boxes) {
+            var clip = box.clip(start, end);
+            if (clip.isPresent() && start.distanceToSqr(clip.get()) < best) {
+                best = start.distanceToSqr(clip.get());
+                hit = clip.get();
+            }
+        }
+        if (hit == null) {
+            hit = start;
+        }
+        Vec3 pos = hit.add(dir.scale(0.35));   // push the tip a little bit into the scales
+
+        if (!(arrow.getType().create(level, EntitySpawnReason.TRIGGERED) instanceof AbstractArrow stuck)) {
+            return;
+        }
+        stuck.snapTo(pos.x, pos.y, pos.z, arrow.getYRot(), arrow.getXRot());
+        stuck.setNoPhysics(true);
+        stuck.setNoGravity(true);
+        stuck.setCritArrow(false);
+        stuck.setSilent(true);
+        stuck.pickup = AbstractArrow.Pickup.DISALLOWED;     // can't be collected (no free arrows)
+
+        // Too many arrows -> the oldest one falls out
+        List<Entity> passengers = this.getPassengers();
+        if (passengers.size() >= MAX_STUCK_ARROWS) {
+            passengers.getFirst().discard();
+        }
+        level.addFreshEntity(stuck);
+        stuck.startRiding(this, true, false);
+    }
+
+    @Override
+    protected boolean canAddPassenger(Entity passenger) {
+        return passenger instanceof AbstractArrow && this.getPassengers().size() < MAX_STUCK_ARROWS;
+    }
+
+    // Runs on server AND client when an arrow starts "riding": remember where it sits on the body
+    @Override
+    protected void addPassenger(Entity passenger) {
+        super.addPassenger(passenger);
+        Vec3 offset = passenger.position().subtract(this.position());
+        double yaw = Math.toRadians(this.yBodyRot);
+        double forwardX = -Math.sin(yaw), forwardZ = Math.cos(yaw);
+        float forward = (float) (offset.x * forwardX + offset.z * forwardZ);
+        float side = (float) (offset.x * forwardZ - offset.z * forwardX);
+        this.stuckArrows.put(passenger, new float[]{forward, side, (float) offset.y,
+                passenger.getYRot() - this.yBodyRot, passenger.getXRot()});
+    }
+
+    @Override
+    protected void removePassenger(Entity passenger) {
+        super.removePassenger(passenger);
+        this.stuckArrows.remove(passenger);
+    }
+
+    // Every tick: move each arrow along with the dragon (and turn it with the body)
+    @Override
+    protected void positionRider(Entity passenger, Entity.MoveFunction moveFunction) {
+        float[] o = this.stuckArrows.get(passenger);
+        if (o == null) {
+            super.positionRider(passenger, moveFunction);
+            return;
+        }
+        double yaw = Math.toRadians(this.yBodyRot);
+        double forwardX = -Math.sin(yaw), forwardZ = Math.cos(yaw);
+        moveFunction.accept(passenger,
+                this.getX() + forwardX * o[0] + forwardZ * o[1],
+                this.getY() + o[2],
+                this.getZ() + forwardZ * o[0] - forwardX * o[1]);
+        passenger.setYRot(this.yBodyRot + o[3]);
+        passenger.setXRot(o[4]);
+    }
+
+    // Dragon dies or gets removed -> its arrows disappear too (instead of floating in the air)
+    @Override
+    public void remove(RemovalReason reason) {
+        if (!this.level().isClientSide() && reason.shouldDestroy()) {
+            for (Entity passenger : List.copyOf(this.getPassengers())) {
+                passenger.discard();
+            }
+        }
+        super.remove(reason);
+    }
+
+    // An ice dragon doesn't freeze (frozen mobs shake when they are rendered)
+    @Override
+    public void setTicksFrozen(int ticks) {
+        super.setTicksFrozen(0);
     }
 
     // A boss should never disappear just because the player is far away

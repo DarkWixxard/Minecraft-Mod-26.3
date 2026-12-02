@@ -28,7 +28,7 @@ public class IceArrowEntity extends AbstractArrow {
     public void tick() {
         super.tick();
         // particles are only drawn on the client
-        if (this.level().isClientSide() && !this.isInGround()) {
+        if (this.level().isClientSide() && !this.isInGround() && !this.isPassenger()) {
             this.level().addParticle(ParticleTypes.SNOWFLAKE, this.getX(), this.getY(), this.getZ(), 0.0, 0.0, 0.0);
         }
     }
